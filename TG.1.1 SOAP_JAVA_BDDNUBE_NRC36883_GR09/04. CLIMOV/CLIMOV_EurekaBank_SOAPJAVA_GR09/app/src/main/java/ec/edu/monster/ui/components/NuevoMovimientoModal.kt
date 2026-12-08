@@ -1,11 +1,15 @@
 package ec.edu.monster.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,19 +47,29 @@ fun NuevoMovimientoModal(
         title = { Text("Registrar movimiento") },
         text = {
             Column {
-                OutlinedTextField(
-                    value = tipo,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Tipo") },
-                    modifier = Modifier.fillMaxWidth().clickable { tiposExpanded = true }
-                )
-                DropdownMenu(expanded = tiposExpanded, onDismissRequest = { tiposExpanded = false }) {
-                    tipos.forEach { opcion ->
-                        DropdownMenuItem(text = { Text(opcion) }, onClick = {
-                            tipo = opcion
-                            tiposExpanded = false
-                        })
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = tipo,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Tipo") },
+                        trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = "Elegir tipo") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    // El campo de texto consume los toques; esta capa transparente abre el menú.
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clickable { tiposExpanded = true }
+                    )
+                    DropdownMenu(expanded = tiposExpanded, onDismissRequest = { tiposExpanded = false }) {
+                        tipos.forEach { opcion ->
+                            DropdownMenuItem(text = { Text(opcion) }, onClick = {
+                                tipo = opcion
+                                if (!opcion.equals("TRANSFERENCIA", ignoreCase = true)) destino = ""
+                                tiposExpanded = false
+                            })
+                        }
                     }
                 }
                 if (tipo.equals("TRANSFERENCIA", ignoreCase = true)) {
@@ -72,7 +86,8 @@ fun NuevoMovimientoModal(
         },
         confirmButton = {
             TextButton(
-                enabled = !loading && tipo.isNotBlank() && (importe.toDoubleOrNull() ?: 0.0) > 0.0,
+                enabled = !loading && tipo.isNotBlank() && (importe.toDoubleOrNull() ?: 0.0) > 0.0 &&
+                    (!tipo.equals("TRANSFERENCIA", ignoreCase = true) || destino.isNotBlank()),
                 onClick = {
                     viewModel.registrarMovimiento(
                         cuenta,
