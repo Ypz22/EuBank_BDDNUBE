@@ -4,8 +4,11 @@ import ec.edu.monster.model.DatosCuenta;
 import ec.edu.monster.model.MovimientoData;
 import ec.edu.monster.model.MovimientoRequestDto;
 import ec.edu.monster.model.ResultadoOperacion;
+import ec.edu.monster.model.ResultadoPagoQR;
 import ec.edu.monster.service.EurekaService;
 import ec.edu.monster.service.Login;
+import ec.edu.monster.service.MashupService;
+import java.math.BigDecimal;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
@@ -30,6 +33,7 @@ public class EurekaBank {
 
     private final EurekaService eurekaService = new EurekaService();
     private final Login loginService = new Login();
+    private final MashupService mashupService = new MashupService();
 
     @GET
     @Path("cuentas")
@@ -119,6 +123,77 @@ public class EurekaBank {
     @Path("tipos")
     public List<String> obtenerTiposPermitidos() {
         return TIPOS_PERMITIDOS;
+    }
+
+    // ===================== Mashup: agencias y pagos con QR =====================
+
+    /** Agencias activas para el mapa (Leaflet + OpenStreetMap + OSRM en el cliente). */
+    @GET
+    @Path("agencias")
+    public Response traerAgencias() {
+        try {
+            return Response.ok(mashupService.leerAgencias()).build();
+        } catch (RuntimeException e) {
+            return error(500, "Error al obtener agencias");
+        }
+    }
+
+    /** Códigos QR de los establecimientos, con su estado de vigencia. */
+    @GET
+    @Path("qr")
+    public Response traerCodigosQR() {
+        try {
+            return Response.ok(mashupService.leerCodigosQR()).build();
+        } catch (RuntimeException e) {
+            return error(500, "Error al obtener códigos QR");
+        }
+    }
+
+    /** Valida el contenido leído del QR. Responde 200 con codigo 1 (válido) o -1 y el motivo. */
+    @GET
+    @Path("qr/validar")
+    public Response validarQR(@QueryParam("token") String token) {
+        try {
+            return Response.ok(mashupService.validarQR(token)).build();
+        } catch (RuntimeException e) {
+            return error(500, "Error al validar el código QR");
+        }
+    }
+
+    /** Paga al establecimiento del QR. 200 = confirmado, 409 = ya procesado, 400 = rechazado. */
+    @POST
+    @Path("qr/pagos")
+    public Response pagarQR(PagoQRRequest request) {
+        if (request == null) {
+            return error(400, "Datos del pago incompletos");
+        }
+        try {
+            ResultadoPagoQR resultado = mashupService.pagarQR(request.cuentaOrigen, request.token,
+                    request.importe, request.claveIdempotencia, DEFAULT_COD_EMPLEADO);
+            int status = resultado.getCodigo() == 1 ? 200
+                    : "La solicitud ya fue procesada".equals(resultado.getMensaje()) ? 409 : 400;
+            return Response.status(status).entity(resultado).build();
+        } catch (RuntimeException e) {
+            return error(500, "Error al procesar el pago");
+        }
+    }
+
+    /** Historial de pagos QR; con cuenta, solo los que hizo o recibió esa cuenta. */
+    @GET
+    @Path("qr/pagos")
+    public Response traerPagosQR(@QueryParam("cuenta") String cuenta) {
+        try {
+            return Response.ok(mashupService.leerPagosQR(cuenta)).build();
+        } catch (RuntimeException e) {
+            return error(500, "Error al obtener pagos QR");
+        }
+    }
+
+    public static class PagoQRRequest {
+        public String cuentaOrigen;
+        public String token;
+        public BigDecimal importe;
+        public String claveIdempotencia;
     }
 
     public static class LoginRequest {

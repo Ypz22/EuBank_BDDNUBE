@@ -58,6 +58,8 @@ dependencies {
     implementation(libs.androidx.compose.material)
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.navigation.compose)
+    // Mashup: lector y generador de códigos QR (ZXing)
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 
     // JAXB + Activation (SIN CONFLICTOS)
     implementation("javax.xml.bind:jaxb-api:2.3.1")

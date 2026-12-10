@@ -9,6 +9,8 @@ import androidx.navigation.compose.composable
 import ec.edu.monster.ui.screens.LoginScreen
 import ec.edu.monster.ui.screens.AccountsScreen
 import ec.edu.monster.ui.screens.MovementsScreen
+import ec.edu.monster.mashup.MashupApp
+import ec.edu.monster.services.MashupSoapApi
 
 @Composable
 fun AppNavGraph(navController: NavHostController) {
@@ -31,8 +33,14 @@ fun AppNavGraph(navController: NavHostController) {
             AccountsScreen(
                 onAccountClick = { cuenta ->
                     navController.navigate("${Screen.Movements.route}/$cuenta")
-                }
+                },
+                onMashup = { navController.navigate(Screen.Mashup.route) }
             )
+        }
+
+        // Mashup: conversión de moneda, agencias con mapa y pagos con QR
+        composable(Screen.Mashup.route) {
+            MashupApp(api = MashupSoapApi, alSalir = { navController.popBackStack() })
         }
 
         composable(

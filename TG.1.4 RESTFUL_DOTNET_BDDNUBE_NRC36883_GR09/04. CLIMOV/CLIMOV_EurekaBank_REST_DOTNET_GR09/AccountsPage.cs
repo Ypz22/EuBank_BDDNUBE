@@ -33,13 +33,27 @@ public sealed class AccountsPage : ContentPage
         _list.SelectionChanged += AccountSelected;
         _list.ItemsSource = _accounts;
 
+        // Mashup: pagos con QR, agencias y conversión de moneda
+        var mashup = new Button
+        {
+            Text = "Pagos QR y servicios",
+            Margin = new Thickness(12, 8),
+            HeightRequest = 50,
+            CornerRadius = 12,
+            FontAttributes = FontAttributes.Bold,
+            BackgroundColor = Color.FromArgb("#0B1F3A"),
+            TextColor = Colors.White
+        };
+        mashup.Clicked += async (_, _) => await Navigation.PushAsync(new Mashup.MashupMenuPage(MashupRestApi.Instancia));
+
         var content = new Grid
         {
-            RowDefinitions = { new RowDefinition(new GridLength(56)), new RowDefinition(GridLength.Star) },
-            Children = { BankHeader.Create("Cuentas", onRefresh: LoadAccounts), _list, _message }
+            RowDefinitions = { new RowDefinition(new GridLength(56)), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto) },
+            Children = { BankHeader.Create("Cuentas", onRefresh: LoadAccounts), _list, _message, mashup }
         };
         Grid.SetRow(_list, 1);
         Grid.SetRow(_message, 1);
+        Grid.SetRow(mashup, 2);
         Content = content;
     }
 

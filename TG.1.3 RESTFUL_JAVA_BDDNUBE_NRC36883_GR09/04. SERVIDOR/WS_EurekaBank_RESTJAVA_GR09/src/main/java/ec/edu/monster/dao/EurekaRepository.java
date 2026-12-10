@@ -278,7 +278,7 @@ public class EurekaRepository {
     }
 
     // === MÉTODO REUTILIZABLE: procesar una cuenta (origen o destino) ===
-    private void procesarCuenta(Connection cn, String cuenta, double importe, String codEmp,
+    void procesarCuenta(Connection cn, String cuenta, double importe, String codEmp,
             String tipoCodigo, boolean esIngreso, String cuentaRef) throws SQLException {
 
         // Paso 1: Leer cuenta con FOR UPDATE
@@ -352,7 +352,7 @@ public class EurekaRepository {
         return nro;
     }
 
-    private void validarEmpleado(Connection cn, String codEmp) throws SQLException {
+    void validarEmpleado(Connection cn, String codEmp) throws SQLException {
         String sql = "SELECT vch_emplpaterno FROM Empleado WHERE chr_emplcodigo = ?";
         try (PreparedStatement pstm = cn.prepareStatement(sql)) {
             pstm.setString(1, codEmp);

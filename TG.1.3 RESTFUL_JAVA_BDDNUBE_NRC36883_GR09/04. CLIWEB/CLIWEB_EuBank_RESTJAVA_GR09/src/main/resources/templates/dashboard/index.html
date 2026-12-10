@@ -718,5 +718,32 @@
         </script>
     </th:block>
 
+    <!-- Mashup EurekaBank: conversión de moneda, agencias con mapa y pagos con QR -->
+    <script th:src="@{/js/mashup.js}"></script>
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        (function () {
+            const BASE = /*[[@{/dashboard/mashup}]]*/ '/dashboard/mashup';
+            const URL_CUENTAS = /*[[@{/dashboard/get-cuentas}]]*/ '/dashboard/get-cuentas';
+            async function pedir(url, opciones) {
+                const r = await fetch(url, Object.assign({ headers: { Accept: 'application/json', 'Content-Type': 'application/json' } }, opciones || {}));
+                const datos = await r.json().catch(() => ({}));
+                // El pago QR responde 400/409 con { codigo: -1, mensaje } y se muestra ese motivo.
+                if (!r.ok && !(datos && datos.mensaje)) throw new Error(datos.error || ('Error del servidor (' + r.status + ')'));
+                return datos;
+            }
+            EurekaMashup.init({
+                cuentas: () => pedir(URL_CUENTAS),
+                agencias: () => pedir(BASE + '/agencias'),
+                codigosQR: () => pedir(BASE + '/qr'),
+                validarQR: (token) => pedir(BASE + '/qr/validar?token=' + encodeURIComponent(token)),
+                pagarQR: (pago) => pedir(BASE + '/qr/pagos', { method: 'POST', body: JSON.stringify(Object.assign({}, pago, { importe: Number(pago.importe) })) }),
+                pagosQR: (cuenta) => pedir(BASE + '/qr/pagos' + (cuenta ? '?cuenta=' + encodeURIComponent(cuenta) : '')),
+                alPagar: () => { if (typeof cargarCuentas === 'function') cargarCuentas(); }
+            });
+        })();
+        /*]]>*/
+    </script>
+
 </body>
 </html>

@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun AccountsScreen(
     onAccountClick: (String) -> Unit,
+    onMashup: () -> Unit = {},
     viewModel: AccountsViewModel = viewModel()
 ) {
     val cuentas = viewModel.cuentas.collectAsState().value
@@ -41,6 +43,16 @@ fun AccountsScreen(
     }
 
     Scaffold(
+        floatingActionButton = {
+            // Mashup: pagos con QR, agencias y conversión de moneda
+            ExtendedFloatingActionButton(
+                onClick = onMashup,
+                containerColor = EurekaBankSOAPJava.primary,
+                contentColor = EurekaBankSOAPJava.onPrimary,
+                icon = { Icon(Icons.Filled.QrCodeScanner, contentDescription = null) },
+                text = { Text("Pagos QR y servicios") }
+            )
+        },
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
@@ -94,7 +106,7 @@ fun AccountsScreen(
                     Text("No hay cuentas disponibles", modifier = Modifier.align(Alignment.Center))
                 }
                 else -> {
-                    LazyColumn {
+                    LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
                         items(cuentas) { cuenta ->
                             Card(
                                 modifier = Modifier

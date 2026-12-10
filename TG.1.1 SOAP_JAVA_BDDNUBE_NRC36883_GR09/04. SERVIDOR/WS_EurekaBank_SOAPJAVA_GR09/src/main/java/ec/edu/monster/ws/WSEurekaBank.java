@@ -1,11 +1,18 @@
 package ec.edu.monster.ws;
 
+import ec.edu.monster.model.AgenciaData;
+import ec.edu.monster.model.CodigoQRData;
 import ec.edu.monster.model.DatosCuenta;
 import ec.edu.monster.model.MovimientoData;
+import ec.edu.monster.model.PagoQRData;
 import ec.edu.monster.model.ResultadoOperacion;
+import ec.edu.monster.model.ResultadoPagoQR;
+import ec.edu.monster.model.ValidacionQR;
 //import ec.edu.monster.model.MovimientoRequestDto;
 import ec.edu.monster.service.EurekaService;
 import ec.edu.monster.service.Login;
+import ec.edu.monster.service.MashupService;
+import java.math.BigDecimal;
 import jakarta.jws.WebService;
 import jakarta.jws.WebMethod;
 import jakarta.jws.WebParam;
@@ -20,6 +27,7 @@ public class WSEurekaBank {
     private static final String DEFAULT_COD_EMPLEADO = "0001";
     private final EurekaService eurekaService = new EurekaService();
     private final Login loginService = new Login();
+    private final MashupService mashupService = new MashupService();
 
     /**
      * 1. Traer movimientos de una cuenta
@@ -138,6 +146,78 @@ public class WSEurekaBank {
             return new ArrayList<>(TIPO_MOVIMIENTOS_PERMITIDOS); // Devuelve una copia
         } catch (Exception e) {
             System.err.println("Error al obtener los tipos de movimientos: " + e.getMessage());
+            return new ArrayList<>();
+        }
+    }
+
+    // ===================== Mashup: agencias y pagos con QR =====================
+
+    /** Agencias activas para el mapa (Leaflet + OpenStreetMap + OSRM en el cliente). */
+    @WebMethod(operationName = "traerAgencias")
+    @WebResult(name = "agencia")
+    public List<AgenciaData> traerAgencias() {
+        try {
+            return mashupService.leerAgencias();
+        } catch (Exception e) {
+            System.err.println("Error en traerAgencias: " + e.getMessage());
+            return new ArrayList<>();
+        }
+    }
+
+    /** Códigos QR de los establecimientos, con su estado de vigencia. */
+    @WebMethod(operationName = "traerCodigosQR")
+    @WebResult(name = "codigoQR")
+    public List<CodigoQRData> traerCodigosQR() {
+        try {
+            return mashupService.leerCodigosQR();
+        } catch (Exception e) {
+            System.err.println("Error en traerCodigosQR: " + e.getMessage());
+            return new ArrayList<>();
+        }
+    }
+
+    /** Valida el contenido leído del QR y devuelve a quién se va a pagar. */
+    @WebMethod(operationName = "validarQR")
+    @WebResult(name = "validacion")
+    public ValidacionQR validarQR(@WebParam(name = "token") String token) {
+        try {
+            return mashupService.validarQR(token);
+        } catch (Exception e) {
+            System.err.println("Error en validarQR: " + e.getMessage());
+            ValidacionQR v = new ValidacionQR();
+            v.setCodigo(-1);
+            v.setMensaje("Error interno del servidor");
+            return v;
+        }
+    }
+
+    /** Paga al establecimiento del QR desde la cuenta de origen. */
+    @WebMethod(operationName = "pagarQR")
+    @WebResult(name = "comprobante")
+    public ResultadoPagoQR pagarQR(
+            @WebParam(name = "cuentaOrigen") String cuentaOrigen,
+            @WebParam(name = "token") String token,
+            @WebParam(name = "importe") BigDecimal importe,
+            @WebParam(name = "claveIdempotencia") String claveIdempotencia) {
+        try {
+            return mashupService.pagarQR(cuentaOrigen, token, importe, claveIdempotencia, DEFAULT_COD_EMPLEADO);
+        } catch (Exception e) {
+            System.err.println("Error en pagarQR: " + e.getMessage());
+            ResultadoPagoQR r = new ResultadoPagoQR();
+            r.setCodigo(-1);
+            r.setMensaje("Error interno del servidor");
+            return r;
+        }
+    }
+
+    /** Historial de pagos QR; con cuenta, solo los que hizo o recibió esa cuenta. */
+    @WebMethod(operationName = "traerPagosQR")
+    @WebResult(name = "pagoQR")
+    public List<PagoQRData> traerPagosQR(@WebParam(name = "cuenta") String cuenta) {
+        try {
+            return mashupService.leerPagosQR(cuenta);
+        } catch (Exception e) {
+            System.err.println("Error en traerPagosQR: " + e.getMessage());
             return new ArrayList<>();
         }
     }

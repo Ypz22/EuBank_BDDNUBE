@@ -7,6 +7,7 @@ var connectionString = Environment.GetEnvironmentVariable("DB_CONNECTION")
     ?? "Server=localhost;Database=EurekaBank;Integrated Security=True;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True";
 
 builder.Services.AddSingleton(new BankRepository(connectionString));
+builder.Services.AddSingleton(new MashupRepository(connectionString));
 builder.Services.AddScoped<LoginService>();
 builder.Services.AddScoped<MovimientosService>();
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>

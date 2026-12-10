@@ -14,4 +14,12 @@
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
   </PropertyGroup>
+  <!-- URL del servidor para un teléfono real: dotnet build -p:ServerUrl=http://IP_DEL_PC:PUERTO (sin ella se usa 10.0.2.2, el PC visto desde el emulador). -->
+  <ItemGroup Condition="'$(ServerUrl)' != ''">
+    <AssemblyMetadata Include="ServerUrl" Value="$(ServerUrl)" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Mashup: lectura (desde foto) y dibujo de códigos QR. -->
+    <PackageReference Include="ZXing.Net" Version="0.16.11" />
+  </ItemGroup>
 </Project>

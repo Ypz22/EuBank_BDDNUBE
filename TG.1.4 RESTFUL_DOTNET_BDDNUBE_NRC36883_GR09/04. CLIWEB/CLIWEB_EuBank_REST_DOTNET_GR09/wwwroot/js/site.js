@@ -123,3 +123,22 @@ $('formCrearMovimiento').addEventListener('submit', async event => {
   } catch (error) { $('modalError').textContent = error.message || 'Error al conectar con el servidor.'; $('modalError').classList.remove('hidden'); }
   finally { submit.disabled = false; submit.textContent = 'Crear Movimiento'; }
 });
+
+// ===================== Mashup: conversión, agencias y pagos con QR =====================
+// Las pantallas están en mashup.js (compartido por los cuatro clientes web); aquí solo se conectan con la API REST .NET.
+async function pagarQr(pago) {
+  const response = await fetch(`${API}/qr/pagos`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...pago, importe: Number(pago.importe) }) });
+  const payload = await response.json().catch(() => ({}));
+  if (!payload.mensaje && !response.ok) throw new Error(`Error del servidor (${response.status}).`);
+  return payload; // 200 confirmado; 400/409 traen codigo -1 y el motivo en mensaje
+}
+EurekaMashup.init({
+  cuentas: () => api('/cuentas'),
+  agencias: () => api('/agencias'),
+  codigosQR: () => api('/qr'),
+  validarQR: (token) => api(`/qr/validar?token=${encodeURIComponent(token)}`),
+  pagarQR: pagarQr,
+  pagosQR: (cuenta) => api('/qr/pagos' + (cuenta ? `?cuenta=${encodeURIComponent(cuenta)}` : '')),
+  alPagar: async () => { state.accounts = await api('/cuentas'); fillAccountSelects(); renderAccounts(); }
+});

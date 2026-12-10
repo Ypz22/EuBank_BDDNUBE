@@ -9,8 +9,13 @@ package ec.edu.monster.servicios;
  *
  * @author joela
  */
+import ec.edu.monster.ws.eurekabank.AgenciaData;
+import ec.edu.monster.ws.eurekabank.CodigoQRData;
 import ec.edu.monster.ws.eurekabank.DatosCuenta;
 import ec.edu.monster.ws.eurekabank.MovimientoData;
+import ec.edu.monster.ws.eurekabank.PagoQRData;
+import ec.edu.monster.ws.eurekabank.ResultadoPagoQR;
+import ec.edu.monster.ws.eurekabank.ValidacionQR;
 import ec.edu.monster.ws.eurekabank.ResultadoOperacion;
 import ec.edu.monster.ws.eurekabank.WSEurekaBank;
 import ec.edu.monster.ws.eurekabank.WSEurekaBank_Service;
@@ -18,6 +23,7 @@ import jakarta.xml.ws.BindingProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -58,5 +64,27 @@ public class EuBankService {
     public ResultadoOperacion regMovimiento(String tipo, String cuentaOrigen, String cuentaDestino, double importe) {
         // El "regMovimiento" debe coincidir con el generado
         return port.regMovimiento(cuentaOrigen, cuentaDestino, tipo, importe);
+    }
+
+    // ===== Mashup: agencias y pagos con código QR =====
+
+    public List<AgenciaData> traerAgencias() {
+        return port.traerAgencias();
+    }
+
+    public List<CodigoQRData> traerCodigosQR() {
+        return port.traerCodigosQR();
+    }
+
+    public ValidacionQR validarQR(String token) {
+        return port.validarQR(token);
+    }
+
+    public ResultadoPagoQR pagarQR(String cuentaOrigen, String token, BigDecimal importe, String claveIdempotencia) {
+        return port.pagarQR(cuentaOrigen, token, importe, claveIdempotencia);
+    }
+
+    public List<PagoQRData> traerPagosQR(String cuenta) {
+        return port.traerPagosQR(cuenta == null ? "" : cuenta);
     }
 }

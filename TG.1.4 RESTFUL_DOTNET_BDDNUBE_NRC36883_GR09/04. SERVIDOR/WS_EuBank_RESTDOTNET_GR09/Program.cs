@@ -7,6 +7,7 @@ var connectionString = Environment.GetEnvironmentVariable("DB_CONNECTION")
 
 builder.Services.AddControllers();
 builder.Services.AddSingleton(new BankRepository(connectionString));
+builder.Services.AddSingleton(new MashupRepository(connectionString));
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
 builder.Services.AddOpenApi();

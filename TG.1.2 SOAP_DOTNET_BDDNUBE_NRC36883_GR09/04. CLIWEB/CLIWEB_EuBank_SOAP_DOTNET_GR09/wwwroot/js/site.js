@@ -179,3 +179,24 @@ $('formCrearMovimiento').addEventListener('submit', async event => {
   } catch (error) { $('modalError').textContent = error.message || 'Error al conectar con el servidor.'; $('modalError').classList.remove('hidden'); }
   finally { submit.disabled = false; submit.textContent = 'Crear Movimiento'; }
 });
+
+// ===================== Mashup: conversión, agencias y pagos con QR =====================
+// Las pantallas están en mashup.js (compartido por los cuatro clientes web); aquí solo se conectan con el servicio SOAP .NET.
+/** Convierte un elemento SOAP (<Codigo>..</Codigo><CuentaReceptora>..) en un objeto con claves camelCase. */
+function soapObject(node) {
+  const result = {};
+  [...(node?.children || [])].forEach(child => { result[child.localName[0].toLowerCase() + child.localName.slice(1)] = child.textContent || ''; });
+  return result;
+}
+const mashupCall = (operation, args) => soapCall('MovimientosService.svc', MOVEMENTS_NS, 'IMovimientosService', operation, args);
+EurekaMashup.init({
+  cuentas: () => api('/cuentas'),
+  agencias: async () => soapItems(await mashupCall('GetAgencias'), 'GetAgenciasResult', 'AgenciaData').map(soapObject)
+    .map(agencia => ({ ...agencia, latitud: Number(agencia.latitud), longitud: Number(agencia.longitud) })),
+  codigosQR: async () => soapItems(await mashupCall('GetCodigosQR'), 'GetCodigosQRResult', 'CodigoQRData').map(soapObject)
+    .map(codigo => ({ ...codigo, vigente: codigo.vigente === 'true' })),
+  validarQR: async (token) => soapObject(soapResult(await mashupCall('ValidarQR', { token }), 'ValidarQRResult').children[0]),
+  pagarQR: async (pago) => soapObject(soapResult(await mashupCall('PagarQR', pago), 'PagarQRResult').children[0]),
+  pagosQR: async (cuenta) => soapItems(await mashupCall('GetPagosQR', { cuenta: cuenta || '' }), 'GetPagosQRResult', 'PagoQRData').map(soapObject),
+  alPagar: async () => { state.accounts = await api('/cuentas'); fillAccountSelects(); renderAccounts(); }
+});

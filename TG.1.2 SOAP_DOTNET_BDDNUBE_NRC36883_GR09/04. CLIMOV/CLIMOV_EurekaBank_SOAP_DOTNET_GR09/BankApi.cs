@@ -62,7 +62,7 @@ internal static class BankApi
     }
 }
 
-internal sealed class AccountDto
+public sealed class AccountDto
 {
     public string Codigo { get; set; } = "";
     public string Moneda { get; set; } = "";
@@ -74,7 +74,7 @@ internal sealed class AccountDto
     public override string ToString() => $"{Codigo} · {NombreCliente} · {Saldo:N2} {Moneda}";
 }
 
-internal sealed class MovementDto
+public sealed class MovementDto
 {
     public string CodigoCuenta { get; set; } = "";
     public int Numero { get; set; }

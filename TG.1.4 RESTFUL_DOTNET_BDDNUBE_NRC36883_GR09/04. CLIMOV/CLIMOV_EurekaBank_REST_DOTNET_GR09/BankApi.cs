@@ -7,10 +7,19 @@ internal static class BankApi
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
+    /// <summary>
+    /// URL del API. Por defecto 10.0.2.2 (el PC visto desde el emulador); para un teléfono real:
+    /// dotnet build -f net10.0-android -p:ServerUrl=http://IP_DEL_PC:9090/api
+    /// </summary>
+    internal static string ServerBaseUrl => BaseUrl;
+    private static readonly string? UrlConfigurada = typeof(BankApi).Assembly
+        .GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+        .OfType<System.Reflection.AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "ServerUrl")?.Value?.TrimEnd('/');
     private static string BaseUrl
     {
         get
         {
+            if (!string.IsNullOrWhiteSpace(UrlConfigurada)) return UrlConfigurada;
 #if ANDROID
             return "http://10.0.2.2:9090/api";
 #else
@@ -60,7 +69,7 @@ internal static class BankApi
 
 internal sealed class LoginResult { public bool Success { get; set; } }
 internal sealed class ApiError { public string? Message { get; set; } }
-internal sealed class AccountDto
+public sealed class AccountDto
 {
     public string Codigo { get; set; } = "";
     public string Moneda { get; set; } = "";
@@ -71,7 +80,7 @@ internal sealed class AccountDto
     public string? TelefonoCliente { get; set; }
     public override string ToString() => $"{Codigo} · {NombreCliente} · {Saldo:N2} {Moneda}";
 }
-internal sealed class MovementDto
+public sealed class MovementDto
 {
     public string CodigoCuenta { get; set; } = "";
     public int Numero { get; set; }
