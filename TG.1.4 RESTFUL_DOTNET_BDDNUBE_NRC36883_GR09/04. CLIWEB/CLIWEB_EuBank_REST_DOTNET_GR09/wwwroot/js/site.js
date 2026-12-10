@@ -1,10 +1,21 @@
-﻿const API = 'http://localhost:9090/api';
+﻿// Servidor: ?servidor=https://dominio-ngrok/api (se recuerda en el navegador); si no, el servidor local en la PC,
+// o la misma dirección cuando la página se abre por ngrok (proxy.js). ?servidor=local vuelve al servidor local.
+const SERVIDOR_ELEGIDO = (() => {
+  const pedido = new URLSearchParams(location.search).get('servidor');
+  if (pedido === 'local') localStorage.removeItem('eubank.restnet');
+  else if (pedido) localStorage.setItem('eubank.restnet', pedido.replace(/\/+$/, ''));
+  return localStorage.getItem('eubank.restnet');
+})();
+const API = SERVIDOR_ELEGIDO
+  || (['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:9090/api' : `${location.origin}/api`);
+// Sin este encabezado ngrok responde con su página de aviso y el navegador muestra "Failed to fetch".
+const NGROK_HEADER = { 'ngrok-skip-browser-warning': '1' };
 const $ = (id) => document.getElementById(id);
 const state = { accounts: [], types: [], tab: 'cuentas' };
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 async function api(path, options = {}) {
-  const response = await fetch(`${API}${path}`, { ...options, headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers } });
+  const response = await fetch(`${API}${path}`, { ...options, headers: { ...NGROK_HEADER, ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers } });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.message || `Error del servidor (${response.status}).`);
   return payload;
@@ -127,7 +138,7 @@ $('formCrearMovimiento').addEventListener('submit', async event => {
 // ===================== Mashup: conversión, agencias y pagos con QR =====================
 // Las pantallas están en mashup.js (compartido por los cuatro clientes web); aquí solo se conectan con la API REST .NET.
 async function pagarQr(pago) {
-  const response = await fetch(`${API}/qr/pagos`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+  const response = await fetch(`${API}/qr/pagos`, { method: 'POST', headers: { ...NGROK_HEADER, 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...pago, importe: Number(pago.importe) }) });
   const payload = await response.json().catch(() => ({}));
   if (!payload.mensaje && !response.ok) throw new Error(`Error del servidor (${response.status}).`);

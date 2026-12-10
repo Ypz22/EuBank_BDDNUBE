@@ -11,7 +11,8 @@ namespace CLIESC_EuBank_REST_DOTNET_GR09.Services
     public class EuBankApiService
     {
         private readonly HttpClient _httpClient;
-        private readonly string _baseUrl = "http://localhost:9090/api"; // Adjust the base URL as needed
+        // Servidor: variable de entorno EUBANK_RESTNET_URL (p. ej. la dirección de ngrok + /api); sin ella, el servidor local.
+        private readonly string _baseUrl = (Environment.GetEnvironmentVariable("EUBANK_RESTNET_URL") is { Length: > 0 } url ? url : "http://localhost:9090/api").TrimEnd('/');
         public string LastError { get; private set; }
 
         public EuBankApiService(HttpClient httpClient)
