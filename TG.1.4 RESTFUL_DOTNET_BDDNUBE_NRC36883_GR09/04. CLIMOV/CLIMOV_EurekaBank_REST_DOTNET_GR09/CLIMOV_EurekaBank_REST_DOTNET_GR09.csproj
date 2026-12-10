@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFrameworks>net10.0-android;net10.0-ios;net10.0-maccatalyst</TargetFrameworks>
     <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net10.0-windows10.0.19041.0</TargetFrameworks>
@@ -14,6 +14,11 @@
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Imágenes (foto de Monster en el login, logo y botones) y el mapa de agencias: sin esto no se empaquetan en la APK. -->
+    <MauiImage Include="Resources\Images\*" />
+    <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
   <!-- URL del servidor para un teléfono real: dotnet build -p:ServerUrl=http://IP_DEL_PC:PUERTO (sin ella se usa 10.0.2.2, el PC visto desde el emulador). -->
   <ItemGroup Condition="'$(ServerUrl)' != ''">
     <AssemblyMetadata Include="ServerUrl" Value="$(ServerUrl)" />
