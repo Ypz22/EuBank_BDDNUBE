@@ -95,9 +95,10 @@
 
   const PANELES = {
     'mashup-conversion': ['Conversión de moneda', tarjeta('Conversión de moneda',
-      'Consulta el equivalente del saldo de una cuenta en otra moneda con la tasa de referencia de la API pública Frankfurter.', `
-      <form id="mxConvForm" class="grid gap-4 md:grid-cols-[1fr_200px_auto] md:items-end">
+      'Consulta el equivalente de un importe de tu cuenta en otra moneda con la tasa de referencia de la API pública Frankfurter.', `
+      <form id="mxConvForm" class="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_200px_auto] md:items-end">
         <label class="text-sm font-medium text-gray-700">Cuenta de origen<select id="mxConvCuenta" required class="${campo}"></select></label>
+        <label class="text-sm font-medium text-gray-700">Importe a convertir<input id="mxConvImporte" type="number" min="0.01" step="0.01" required inputmode="decimal" placeholder="Escribe un importe" class="${campo}"/></label>
         <label class="text-sm font-medium text-gray-700">Convertir a<select id="mxConvMoneda" class="${campo}">${DESTINOS.map((m) => `<option>${m}</option>`).join('')}</select></label>
         <button id="mxConvBoton" class="${botonPrimario}">Convertir</button>
       </form>
@@ -226,13 +227,34 @@
       const cuentas = await leerCuentas();
       $('mxConvCuenta').innerHTML = cuentas.map((c) =>
         `<option value="${esc(c.codigo)}">${esc(c.codigo)} · ${esc(c.nombreCliente)} · ${dinero(c.saldo, c.moneda)}</option>`).join('');
+      actualizarLimiteImporte();
     } catch (e) { aviso($('mxConvAviso'), 'No se pudieron cargar las cuentas: ' + e.message, 'error'); }
+  }
+
+  function actualizarLimiteImporte() {
+    const cuenta = estado.cuentas.find((c) => c.codigo === $('mxConvCuenta').value);
+    const importe = $('mxConvImporte');
+    const saldo = Number(cuenta?.saldo);
+    const saldoValido = Number.isFinite(saldo) && saldo >= 0;
+
+    importe.max = saldoValido ? String(saldo) : '0';
+    importe.value = '';
+    mostrar($('mxConvResultado'), false);
+    aviso($('mxConvAviso'), '');
   }
 
   async function convertir(e) {
     e.preventDefault();
     const cuenta = estado.cuentas.find((c) => c.codigo === $('mxConvCuenta').value);
     if (!cuenta) return;
+    const importe = Number($('mxConvImporte').value);
+    const saldo = Number(cuenta.saldo);
+    if (!Number.isFinite(importe) || importe <= 0) {
+      return aviso($('mxConvAviso'), 'Escribe un importe mayor que cero.', 'error');
+    }
+    if (importe > saldo) {
+      return aviso($('mxConvAviso'), `El importe no puede superar el saldo disponible de ${dinero(saldo, cuenta.moneda)}.`, 'error');
+    }
     const origen = iso(cuenta.moneda), destino = $('mxConvMoneda').value, boton = $('mxConvBoton');
     boton.disabled = true; boton.textContent = 'Consultando Frankfurter…'; aviso($('mxConvAviso'), '');
     try {
@@ -245,12 +267,12 @@
         if (!fila) throw new Error('Frankfurter no devolvió una tasa para ' + destino);
         tasa = Number(fila.rate); fecha = fila.date;
       }
-      const convertido = Number(cuenta.saldo) * tasa;
+      const convertido = importe * tasa;
       const formato = (n, m) => new Intl.NumberFormat('es-EC', { style: 'currency', currency: m }).format(n);
       $('mxConvResultado').innerHTML = `
         <p class="text-xs font-bold uppercase tracking-widest text-eubank-secondary">Equivalencia estimada</p>
         <div class="mt-2 flex flex-wrap items-baseline gap-3 text-2xl font-bold text-eubank-primary">
-          <span>${esc(formato(Number(cuenta.saldo), origen))}</span><span class="text-gray-400">→</span><span class="text-green-700">${esc(formato(convertido, destino))}</span>
+          <span>${esc(formato(importe, origen))}</span><span class="text-gray-400">→</span><span class="text-green-700">${esc(formato(convertido, destino))}</span>
         </div>
         <p class="mt-2 text-sm text-gray-600">Cuenta ${esc(cuenta.codigo)} (${esc(MONEDA_NOMBRE[cuenta.moneda] || origen)}) · Tasa: 1 ${origen} = ${tasa.toLocaleString('es-EC', { maximumFractionDigits: 6 })} ${destino} · Fecha de la tasa: ${esc(fecha)}</p>
         <p class="mt-1 text-xs text-gray-500">La equivalencia es informativa y no modifica el saldo. Fuente: Frankfurter (api.frankfurter.dev).</p>`;
@@ -525,6 +547,7 @@
 
   function eventos() {
     $('mxConvForm').addEventListener('submit', convertir);
+    $('mxConvCuenta').addEventListener('change', actualizarLimiteImporte);
     $('mxUbicacion').addEventListener('click', usarUbicacion);
     $('mxListaAgencias').addEventListener('click', (e) => {
       const b = e.target.closest('[data-agencia]');
