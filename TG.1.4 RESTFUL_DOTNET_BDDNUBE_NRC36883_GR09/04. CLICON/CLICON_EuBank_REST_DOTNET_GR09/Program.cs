@@ -8,7 +8,7 @@ Console.ResetColor();
 try { Console.Clear(); }
 catch (IOException) { }
 var view = new ConsoleView();
-using var http = new HttpClient { BaseAddress = new Uri("http://localhost:9090/api/") };
+using var http = new HttpClient { BaseAddress = new Uri("https://drinking-devoutly-situation.ngrok-free.dev/api/") };
 var json = new JsonSerializerOptions(JsonSerializerDefaults.Web) { PropertyNameCaseInsensitive = true };
 
 view.ShowWelcome();
